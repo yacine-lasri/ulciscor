@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS — light gallery theme
+   ───────────────────────────────────────────── */
+@theme {
+  --color-bone: #f4f3ef;
+  --color-paper: #ebe9e3;
+  --color-ink: #111111;
+  --color-charcoal: #1a1a1a;
+  --color-obsidian: #0b0b0b;
+  --color-stone: #6b6a66; /* muted metadata gray, AA on bone */
+  --color-hair: #d6d3cb; /* 1px hairlines */
+
+  --font-display: "Instrument Serif", "Times New Roman", serif;
+  --font-gothic: "UnifrakturMaguntia", "Instrument Serif", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ease-weighted: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-silk: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-fade-in: fade-in 0.9s var(--ease-weighted) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-bone);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-bone);
+  }
+  /* No rounded corners anywhere */
+  *, *::before, *::after { border-radius: 0 !important; }
+
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* ─────────────────────────────────────────────
+   TYPOGRAPHIC UTILITIES
+   ───────────────────────────────────────────── */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+/* Animated hairline underline for text links */
+@utility link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% 1px;
+  transition: background-size 0.6s var(--ease-weighted);
+  padding-bottom: 2px;
+  &:hover, &:focus-visible, &[aria-current="page"], &[aria-pressed="true"] {
+    background-position: 0% 100%;
+    background-size: 100% 1px;
+  }
+}
+
+/* Monochrome treatment for placeholder photography (toggle in src/config/site.js) */
+.mono-img img { filter: grayscale(1) contrast(1.06) brightness(0.98); }
+
+/* ─────────────────────────────────────────────
+   SCROLL REVEAL
+   ───────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  translate: 0 1.25rem;
+  transition: opacity 1.2s var(--ease-weighted), translate 1.2s var(--ease-weighted);
+}
+.reveal.is-visible { opacity: 1; translate: 0 0; }
+
+/* ─────────────────────────────────────────────
+   DIALOG SHEETS (bag drawer, mobile menu)
+   ───────────────────────────────────────────── */
+dialog.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.sheet::backdrop {
+  background: rgb(11 11 11 / 0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition: background-color 0.7s var(--ease-weighted);
+}
+dialog.sheet[data-open]::backdrop { background: rgb(11 11 11 / 0.32); }
+
+.sheet-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(30rem, 100%);
+  transform: translateX(100%);
+  transition: transform 0.75s var(--ease-silk);
+}
+dialog.sheet[data-open] .sheet-panel { transform: translateX(0); }
+
+/* Full-screen variant (mobile menu) fades instead of sliding */
+dialog.sheet.sheet-full .sheet-panel {
+  width: 100%;
+  transform: none;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-weighted);
+}
+dialog.sheet.sheet-full[data-open] .sheet-panel { opacity: 1; }
+.sheet-full .menu-item {
+  opacity: 0;
+  translate: 0 0.75rem;
+  transition: opacity 0.8s var(--ease-weighted), translate 0.8s var(--ease-weighted);
+}
+.sheet-full[data-open] .menu-item { opacity: 1; translate: 0 0; }
+
+/* ─────────────────────────────────────────────
+   ACCORDION (native details)
+   ───────────────────────────────────────────── */
+.accordion details { border-top: 1px solid var(--color-hair); }
+.accordion details:last-child { border-bottom: 1px solid var(--color-hair); }
+.accordion summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.05rem 0;
+  cursor: pointer;
+}
+.accordion summary::-webkit-details-marker { display: none; }
+/* plus mark next to the label; rotates to × when open */
+.accordion summary::before {
+  content: "";
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  flex-shrink: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+}
+.accordion details[open] > summary::before { rotate: 45deg; }
+.accordion details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.accordion details:not([open])::details-content { block-size: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .accordion summary::before { transition: rotate 0.4s var(--ease-weighted); }
+  .accordion details::details-content {
+    transition: block-size, content-visibility;
+    transition-duration: 0.5s;
+    transition-timing-function: var(--ease-silk);
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   FORMS
+   ───────────────────────────────────────────── */
+.field {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-hair);
+  padding: 0.7rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--color-ink);
+  transition: border-color 0.4s var(--ease-weighted);
+  appearance: none;
+}
+.field:focus { outline: none; border-bottom-color: var(--color-ink); }
+.field::placeholder { color: var(--color-stone); opacity: 0.7; }
+.field:user-invalid { border-bottom-color: #7a2e2a; }
+select.field {
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 9px) 55%, calc(100% - 5px) 55%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+input.field:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 100px var(--color-bone) inset;
+  -webkit-text-fill-color: var(--color-ink);
+}
+
+/* Hide scrollbars on horizontal galleries */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; translate: none; }
+}
